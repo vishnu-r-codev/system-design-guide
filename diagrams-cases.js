@@ -45,24 +45,24 @@
                 { id: "w_client", x: 30, y: 50, w: 150, h: 64, kind: "client", icon: "user", title: "User / API Client", sub: "POST /v1/urls", detail: "Sends a long URL (and optional custom alias or expiry). Why separate from reads? Creating links happens 100x less often than clicking them." },
                 { id: "gateway", x: 274, y: 50, w: 154, h: 64, kind: "edge", icon: "shield", title: "API Gateway", sub: "Auth + Rate Limit", detail: "Checks API key/login and limits abusive creation bursts before traffic reaches backend servers." },
                 { id: "shortener", x: 522, y: 50, w: 168, h: 64, kind: "service", icon: "server", title: "Shortener Service", sub: "ID -> 7-Char Base62", detail: "Converts an integer ID from its local block into a 7-char Base62 code (e.g., '3k9aB2x'). Why? Zero hash collisions and no DB check needed." },
-                { id: "etcd", x: 796, y: 46, w: 204, h: 64, kind: "queue", icon: "lock", title: "ID Range Coordinator", sub: "etcd / ZooKeeper", detail: "Hands out blocks of 1,000,000 IDs at a time to each server. Why? Servers mint IDs in RAM with zero database locks per request." },
+                { id: "etcd", x: 796, y: 50, w: 204, h: 64, kind: "queue", icon: "lock", title: "ID Range Coordinator", sub: "etcd / ZooKeeper", detail: "Hands out blocks of 1,000,000 IDs at a time to each server. Why? Servers mint IDs in RAM with zero database locks per request." },
                 { id: "r_client", x: 30, y: 196, w: 150, h: 64, kind: "client", icon: "globe", title: "Browser / Mobile", sub: "Clicks Short Link", detail: "Visits GET /{shortCode} and receives an HTTP 302 redirect to the original destination." },
                 { id: "cdn", x: 274, y: 196, w: 154, h: 64, kind: "edge", icon: "globe", title: "Edge CDN / LB", sub: "TLS + Load Balance", detail: "Terminates HTTPS near the user and spreads 35,000 peak req/s evenly across Redirect servers." },
                 { id: "redirect", x: 522, y: 196, w: 168, h: 64, kind: "service", icon: "server", title: "Redirect Service", sub: "Bloom + Cache -> 302", detail: "Uses an in-memory Bloom Filter to reject fake/random codes instantly, checks Redis, and returns HTTP 302 (so browsers don't skip analytics)." },
                 { id: "redis", x: 522, y: 316, w: 168, h: 64, kind: "cache", icon: "bolt", title: "Redis Cache", sub: "Hot 20% Links (~1 GB)", detail: "Stores the hottest 20% of URLs in RAM (<1 ms lookup). Why? Offloads 90%+ of read traffic so the database stays fast." },
-                { id: "db", x: 796, y: 192, w: 204, h: 68, kind: "db", icon: "database", title: "NoSQL Database", sub: "DynamoDB / Cassandra", detail: "Stores all 18B+ shortCode -> longUrl mappings safely across replicated disks (27 TB over 5 yrs)." },
+                { id: "db", x: 796, y: 194, w: 204, h: 68, kind: "db", icon: "database", title: "NoSQL Database", sub: "DynamoDB / Cassandra", detail: "Stores all 18B+ shortCode -> longUrl mappings safely across replicated disks (27 TB over 5 yrs)." },
                 { id: "kafka", x: 796, y: 316, w: 204, h: 64, kind: "queue", icon: "chart", title: "Kafka Click Stream", sub: "Async Analytics Log", detail: "Records click counts, country, and referrer in the background. Why async? The user gets redirected immediately without waiting for analytics DB writes." }
             ],
             edges: [
                 { from: "w_client", to: "gateway", label: "1. Send URL", style: "hot" },
                 { from: "gateway", to: "shortener", label: "2. Route", style: "hot" },
                 { from: "shortener", to: "etcd", label: "Get 1M IDs", style: "sync" },
-                { from: "shortener", to: "db", label: "3. Save code", style: "hot", fromSide: "bottom", toSide: "left", via: [[606, 134], [744, 134], [744, 218]], labelT: 0.48 },
+                { from: "shortener", to: "db", label: "3. Save code", style: "hot", fromSide: "bottom", toSide: "left", via: [[606, 134], [744, 134]], labelT: 0.44 },
                 { from: "r_client", to: "cdn", label: "1. Click link", style: "hot" },
                 { from: "cdn", to: "redirect", label: "2. Forward", style: "hot" },
                 { from: "redirect", to: "redis", label: "3. Check RAM", style: "sync", fromSide: "bottom", toSide: "top" },
-                { from: "redirect", to: "db", label: "If miss", style: "warn", fromSide: "right", toSide: "left", labelDy: -10 },
-                { from: "redirect", to: "kafka", label: "4. Log click", style: "async", fromSide: "right", toSide: "left", via: [[734, 238], [734, 348]], labelT: 0.65 }
+                { from: "redirect", to: "db", label: "If miss", style: "warn", fromSide: "right", toSide: "left", labelDy: -11 },
+                { from: "redirect", to: "kafka", label: "4. Log click", style: "async", fromSide: "right", toSide: "left", via: [[734, 240], [734, 348]], labelT: 0.68 }
             ],
             walkthrough: [
                 { from: "w_client", to: "gateway", title: "Write Step 1: User Submits Long URL", explain: "A user calls POST /v1/urls. The API Gateway validates auth and prevents spam bursts." },
@@ -96,9 +96,9 @@
                 { from: "client", to: "envoy", label: "1. Request", style: "hot" },
                 { from: "envoy", to: "allowed", label: "3a. Allow", style: "hot", fromSide: "right", toSide: "left", via: [[510, 110], [510, 77]], labelT: 0.45 },
                 { from: "envoy", to: "rejected", label: "3b. 429", style: "warn", fromSide: "right", toSide: "left", via: [[510, 134], [510, 179]], labelT: 0.52 },
-                { from: "envoy", to: "redis", label: "2. Atomic Lua", style: "sync", fromSide: "bottom", toSide: "left", via: [[386, 224], [510, 224], [510, 314]], labelT: 0.55 },
+                { from: "envoy", to: "redis", label: "2. Atomic Lua", style: "sync", fromSide: "bottom", toSide: "left", via: [[380, 224], [510, 224]], labelT: 0.52 },
                 { from: "rules_svc", to: "pubsub", label: "Update", style: "async" },
-                { from: "pubsub", to: "envoy", label: "Sync rules", style: "async", fromSide: "top", toSide: "bottom", via: [[346, 292], [346, 154]], labelT: 0.65 },
+                { from: "pubsub", to: "envoy", label: "Sync rules", style: "async", fromSide: "top", toSide: "bottom", labelT: 0.55 },
                 { from: "redis", to: "fallback", label: "If >2ms", style: "warn" }
             ],
             walkthrough: [
@@ -135,11 +135,11 @@
                 { from: "post_svc", to: "post_db", label: "W2. Save", style: "sync", fromSide: "bottom", toSide: "top" },
                 { from: "post_svc", to: "kafka", label: "W3. Event", style: "async" },
                 { from: "kafka", to: "fanout", label: "W4. Worker", style: "async" },
-                { from: "fanout", to: "feed_redis", label: "Push (<50k)", style: "async", fromSide: "bottom", toSide: "top", via: [[840, 148], [602, 148]], labelT: 0.45 },
-                { from: "fanout", to: "celeb_cache", label: "VIP (>=50k)", style: "warn", fromSide: "bottom", toSide: "top", via: [[910, 120], [910, 204]] },
+                { from: "fanout", to: "feed_redis", label: "Push (<50k)", style: "async", fromSide: "bottom", toSide: "top", via: [[868, 148], [602, 148]], labelT: 0.45 },
+                { from: "fanout", to: "celeb_cache", label: "VIP (>=50k)", style: "warn", fromSide: "bottom", toSide: "top" },
                 { from: "reader", to: "timeline", label: "R1. Load", style: "hot" },
                 { from: "timeline", to: "post_db", label: "R3. Hydrate", style: "sync", fromSide: "top", toSide: "bottom" },
-                { from: "timeline", to: "feed_redis", label: "R2. Get IDs", style: "sync", fromSide: "top", toSide: "bottom", via: [[392, 296], [602, 296]], labelT: 0.55 },
+                { from: "timeline", to: "feed_redis", label: "R2. Get IDs", style: "sync", fromSide: "top", toSide: "bottom", via: [[366, 296], [602, 296]], labelT: 0.55 },
                 { from: "timeline", to: "celeb_cache", label: "Merge VIPs", style: "sync", fromSide: "bottom", toSide: "bottom", via: [[351, 398], [882, 398]], labelT: 0.65 },
                 { from: "timeline", to: "social_graph", label: "Check VIPs", style: "sync" }
             ],
@@ -167,7 +167,7 @@
                 { id: "session", x: 524, y: 66, w: 184, h: 64, kind: "cache", icon: "bolt", title: "Redis Session Map", sub: "userId -> Gateway Host", detail: "Acts like a live directory telling Chat Service which Gateway node (e.g., Gateway B) holds the recipient's socket." },
                 { id: "gw_b", x: 816, y: 66, w: 182, h: 64, kind: "edge", icon: "server", title: "Chat Gateway B / Peer", sub: "Live WS Delivery", detail: "Pushes the incoming message down the recipient's open WebSocket in <100 ms." },
                 { id: "chat_svc", x: 266, y: 244, w: 168, h: 66, kind: "service", icon: "chat", title: "Chat Service", sub: "Dedup + Order SeqID", detail: "Deduplicates retries, assigns an incrementing seqId per chat channel (so messages never arrive out of order), and routes delivery." },
-                { id: "scylla", x: 524, y: 242, w: 184, h: 68, kind: "db", icon: "database", title: "ScyllaDB / Cassandra", sub: "By channel, sorted seqId", detail: "Write-optimized LSM database storing 350k+ msgs/s. Partitioned by channel so scrolling chat history is a fast sequential read." },
+                { id: "scylla", x: 524, y: 243, w: 184, h: 68, kind: "db", icon: "database", title: "ScyllaDB / Cassandra", sub: "By channel, sorted seqId", detail: "Write-optimized LSM database storing 350k+ msgs/s. Partitioned by channel so scrolling chat history is a fast sequential read." },
                 { id: "push_q", x: 816, y: 218, w: 182, h: 62, kind: "queue", icon: "bell", title: "Offline Push Queue", sub: "Apple APNs / Google FCM", detail: "If the recipient isn't in Redis (app closed), sends a mobile push notification and stores message for SYNC on reconnect." },
                 { id: "presence", x: 816, y: 312, w: 182, h: 62, kind: "cache", icon: "clock", title: "Presence Store", sub: "15s Batched Online Status", detail: "Tracks 'Online / Last Seen' via batched 15s heartbeats and only loads status for visible contacts." }
             ],
@@ -175,11 +175,11 @@
                 { from: "sender", to: "gw_a", label: "1. WS send", style: "hot" },
                 { from: "gw_a", to: "chat_svc", label: "2. Forward", style: "hot", fromSide: "bottom", toSide: "top" },
                 { from: "chat_svc", to: "scylla", label: "3. Save msg", style: "hot" },
-                { from: "chat_svc", to: "session", label: "4. Find peer", style: "sync", fromSide: "top", toSide: "bottom", via: [[398, 168], [616, 168]], labelT: 0.45 },
-                { from: "chat_svc", to: "gw_b", label: "5a. Live push", style: "hot", fromSide: "top", toSide: "bottom", via: [[416, 154], [872, 154]], labelT: 0.65 },
+                { from: "chat_svc", to: "session", label: "4. Find peer", style: "sync", fromSide: "top", toSide: "bottom", via: [[350, 170], [616, 170]], labelT: 0.45 },
+                { from: "chat_svc", to: "gw_b", label: "5a. Live push", style: "hot", fromSide: "top", toSide: "bottom", via: [[366, 154], [907, 154]], labelT: 0.65 },
                 { from: "session", to: "gw_b", label: "Target host", style: "sync" },
-                { from: "chat_svc", to: "push_q", label: "5b. If offline", style: "async", fromSide: "bottom", toSide: "left", via: [[370, 326], [764, 326], [764, 249]], labelT: 0.5 },
-                { from: "gw_a", to: "presence", label: "Heartbeat", style: "async", fromSide: "bottom", toSide: "left", via: [[224, 152], [224, 348], [764, 348]], labelT: 0.55 }
+                { from: "chat_svc", to: "push_q", label: "5b. If offline", style: "async", fromSide: "bottom", toSide: "left", via: [[350, 326], [764, 326], [764, 249]], labelT: 0.5 },
+                { from: "gw_a", to: "presence", label: "Heartbeat", style: "async", fromSide: "bottom", toSide: "left", via: [[224, 150], [224, 343]], labelT: 0.55 }
             ],
             walkthrough: [
                 { from: "sender", to: "gw_a", title: "Step 1: Sender Sends Message Over WebSocket", explain: "Sender pushes a message with a unique clientMsgId over their open WebSocket to Chat Gateway A." },
@@ -215,7 +215,7 @@
                 { from: "notif_api", to: "pref_cache", label: "2. Prefs", style: "sync", fromSide: "bottom", toSide: "top" },
                 { from: "notif_api", to: "k_crit", label: "3a. Urgent", style: "hot", fromSide: "right", toSide: "left", via: [[456, 78], [456, 58]], labelT: 0.45 },
                 { from: "notif_api", to: "k_mkt", label: "3b. Bulk", style: "async", fromSide: "right", toSide: "left", via: [[456, 102], [456, 128]], labelT: 0.45 },
-                { from: "k_crit", to: "workers", label: "4. Express", style: "hot", fromSide: "right", toSide: "right", via: [[720, 58], [720, 224]] },
+                { from: "k_crit", to: "workers", label: "4. Express", style: "hot", fromSide: "right", toSide: "right", via: [[720, 58], [720, 226]] },
                 { from: "k_mkt", to: "workers", label: "Consume", style: "async", fromSide: "bottom", toSide: "top" },
                 { from: "workers", to: "pref_cache", label: "Dedup lock", style: "sync", fromSide: "left", toSide: "right" },
                 { from: "workers", to: "router", label: "5. Dispatch", style: "hot" },
@@ -255,11 +255,11 @@
                 { from: "loc_gw", to: "loc_kafka", label: "A2. Stream", style: "async" },
                 { from: "loc_kafka", to: "geo_idx", label: "A3. Update", style: "async" },
                 { from: "rider", to: "match", label: "B1. Request", style: "hot" },
-                { from: "match", to: "geo_idx", label: "B2. Nearby hex", style: "sync", fromSide: "top", toSide: "bottom", via: [[346, 162], [860, 162]], labelT: 0.5 },
+                { from: "match", to: "geo_idx", label: "B2. Nearby hex", style: "sync", fromSide: "top", toSide: "bottom", via: [[346, 162], [891, 162]], labelT: 0.5 },
                 { from: "match", to: "eta", label: "B3. Road ETA", style: "sync", fromSide: "bottom", toSide: "top" },
                 { from: "match", to: "dispatch", label: "B4. Best pick", style: "hot" },
                 { from: "dispatch", to: "trip_db", label: "Lock driver", style: "hot" },
-                { from: "dispatch", to: "driver", label: "B5. 15s Offer", style: "warn", fromSide: "bottom", toSide: "bottom", via: [[607, 390], [104, 390], [104, 120]], labelT: 0.4 }
+                { from: "dispatch", to: "driver", label: "B5. 15s Offer", style: "warn", fromSide: "bottom", toSide: "bottom", via: [[607, 390], [220, 390], [220, 148], [104, 148]], labelT: 0.32 }
             ],
             walkthrough: [
                 { from: "driver", to: "loc_gw", title: "Loop A: Drivers Stream GPS Every 4 Seconds", explain: "10M active drivers send 2.5M GPS pings/sec through Location Gateways into Kafka." },
@@ -286,7 +286,7 @@
                 { id: "redis_hold", x: 538, y: 212, w: 184, h: 64, kind: "cache", icon: "lock", title: "Redis Seat Lock", sub: "10m Hold If Free (NX)", detail: "Atomic 'SET seatId userId NX EX 600' lets only the 1st clicker hold a seat and rejects everyone else in <1 ms." },
                 { id: "pg", x: 538, y: 306, w: 184, h: 66, kind: "db", icon: "database", title: "PostgreSQL Inventory", sub: "ACID Source of Truth", detail: "Verifies seat is still HELD by this user and not expired before marking BOOKED inside a single ACID transaction." },
                 { id: "psp", x: 810, y: 212, w: 188, h: 64, kind: "external", icon: "card", title: "Payment Provider", sub: "Stripe / Adyen Webhook", detail: "Charges card; if payment succeeds 1s after hold expired and seat sold, triggers automatic refund." },
-                { id: "sweeper", x: 810, y: 308, w: 188, h: 64, kind: "worker", icon: "cog", title: "Expired Hold Sweeper", sub: "Reclaim >10m Seats", detail: "Background job that returns abandoned HELD seats back to AVAILABLE once the 10-minute timer expires." }
+                { id: "sweeper", x: 810, y: 307, w: 188, h: 64, kind: "worker", icon: "cog", title: "Expired Hold Sweeper", sub: "Reclaim >10m Seats", detail: "Background job that returns abandoned HELD seats back to AVAILABLE once the 10-minute timer expires." }
             ],
             edges: [
                 { from: "crowd", to: "waitroom", label: "1. Queue", style: "hot" },
@@ -294,8 +294,8 @@
                 { from: "waitroom", to: "booking", label: "3. Admit 5k/s", style: "hot", fromSide: "bottom", toSide: "top" },
                 { from: "booking", to: "redis_hold", label: "4. 10m lock", style: "hot" },
                 { from: "booking", to: "pg", label: "5. Save HELD", style: "sync", fromSide: "bottom", toSide: "left", via: [[357, 339]], labelT: 0.65 },
-                { from: "booking", to: "psp", label: "6. Pay", style: "sync", fromSide: "top", toSide: "top", via: [[402, 188], [904, 188]], labelT: 0.5 },
-                { from: "psp", to: "pg", label: "7. Book ACID", style: "hot", fromSide: "left", toSide: "right", via: [[766, 254], [766, 326]], labelT: 0.35 },
+                { from: "booking", to: "psp", label: "6. Pay", style: "sync", fromSide: "top", toSide: "top", via: [[372, 188], [904, 188]], labelT: 0.5 },
+                { from: "psp", to: "pg", label: "7. Book ACID", style: "hot", fromSide: "left", toSide: "right", via: [[766, 244], [766, 326]], labelT: 0.35 },
                 { from: "sweeper", to: "pg", label: "Timeout", style: "warn", fromSide: "left", toSide: "right" }
             ],
             walkthrough: [
@@ -328,11 +328,11 @@
             edges: [
                 { from: "caller", to: "job_api", label: "1. Schedule", style: "hot" },
                 { from: "job_api", to: "job_db", label: "2. Save bucket", style: "hot" },
-                { from: "etcd", to: "poller", label: "Assign shards", style: "async", fromSide: "bottom", toSide: "top", via: [[910, 146], [355, 146]], labelT: 0.48 },
-                { from: "poller", to: "job_db", label: "3. Poll 200ms", style: "sync", fromSide: "top", toSide: "bottom", via: [[395, 186], [590, 186]], labelT: 0.55 },
+                { from: "etcd", to: "poller", label: "Assign shards", style: "async", fromSide: "bottom", toSide: "top", via: [[910, 146], [340, 146]], labelT: 0.48 },
+                { from: "poller", to: "job_db", label: "3. Poll 200ms", style: "sync", fromSide: "top", toSide: "bottom", via: [[370, 186], [630, 186]], labelT: 0.55 },
                 { from: "poller", to: "kafka", label: "4. Queue", style: "hot" },
                 { from: "kafka", to: "workers", label: "5. Execute", style: "hot" },
-                { from: "workers", to: "job_db", label: "6. Ack / Lease", style: "sync", fromSide: "top", toSide: "right", via: [[856, 162], [774, 162], [774, 96]], labelT: 0.35 },
+                { from: "workers", to: "job_db", label: "6. Ack / Lease", style: "sync", fromSide: "top", toSide: "right", via: [[910, 162], [774, 162], [774, 86]], labelT: 0.35 },
                 { from: "workers", to: "dlq", label: "Crash/Fail", style: "warn", fromSide: "bottom", toSide: "top" }
             ],
             walkthrough: [
@@ -357,7 +357,7 @@
                 { id: "back_q", x: 280, y: 62, w: 176, h: 64, kind: "queue", icon: "clock", title: "Back Per-Host Queues", sub: "1 Queue Per Website", detail: "Consistent hashing routes all URLs for `example.com` into one per-host queue so only 1 worker hits that domain at a time." },
                 { id: "fetcher", x: 540, y: 62, w: 184, h: 64, kind: "worker", icon: "cog", title: "Fetcher Workers", sub: "Local DNS + robots.txt", detail: "Checks cached robots.txt rules and uses a local CoreDNS cache (standard OS DNS lookups block threads at scale)." },
                 { id: "web", x: 816, y: 62, w: 182, h: 64, kind: "external", icon: "globe", title: "Public Web Hosts", sub: "Respects Crawl-Delay", detail: "External websites; crawler enforces max URL path depth to avoid infinite '/calendar/2099/...' traps." },
-                { id: "s3", x: 816, y: 226, w: 182, h: 66, kind: "db", icon: "database", title: "Object Store (S3)", sub: "1 PB Raw HTML Corpus", detail: "Saves compressed raw HTML pages cheaply in Object Storage." },
+                { id: "s3", x: 816, y: 225, w: 182, h: 66, kind: "db", icon: "database", title: "Object Store (S3)", sub: "1 PB Raw HTML Corpus", detail: "Saves compressed raw HTML pages cheaply in Object Storage." },
                 { id: "parser", x: 540, y: 226, w: 184, h: 64, kind: "service", icon: "doc", title: "Parser & SimHash", sub: "Near-Duplicate Check", detail: "Extracts page text & links. Uses 64-bit SimHash to skip pages that are 98% identical (e.g. same article with a different ad)." },
                 { id: "bloom", x: 280, y: 226, w: 176, h: 64, kind: "cache", icon: "search", title: "URL-Seen Bloom Filter", sub: "Skip Already Crawled", detail: "Memory-efficient probabilistic set checking whether a discovered link was already crawled." },
                 { id: "inv_idx", x: 280, y: 324, w: 444, h: 56, kind: "db", icon: "search", title: "Inverted Search Index (~200 TB)", sub: "Maps Every Word -> List of Matching Documents", detail: "Powering search queries: splits text into tokens and updates word -> document posting lists." }
@@ -404,11 +404,11 @@
                 { from: "coord", to: "ring", label: "2. Find 3", style: "sync" },
                 { from: "ring", to: "gossip", label: "Node health", style: "async" },
                 { from: "coord", to: "rep1", label: "3a. Ack #1", style: "hot", fromSide: "bottom", toSide: "top" },
-                { from: "coord", to: "rep2", label: "3b. Ack #2 (W=2)", style: "hot", fromSide: "bottom", toSide: "top", via: [[396, 160], [619, 160]], labelT: 0.55 },
-                { from: "coord", to: "rep3", label: "Hint if down", style: "warn", fromSide: "bottom", toSide: "top", via: [[422, 144], [892, 144]], labelT: 0.65 },
-                { from: "rep1", to: "merkle", label: "Repair", style: "async", fromSide: "bottom", toSide: "top" },
-                { from: "rep2", to: "merkle", label: "Hash tree", style: "async", fromSide: "bottom", toSide: "top" },
-                { from: "rep3", to: "merkle", label: "Repair", style: "async", fromSide: "bottom", toSide: "top" }
+                { from: "coord", to: "rep2", label: "3b. Ack #2 (W=2)", style: "hot", fromSide: "bottom", toSide: "top", via: [[356, 160], [619, 160]], labelT: 0.55 },
+                { from: "coord", to: "rep3", label: "Hint if down", style: "warn", fromSide: "bottom", toSide: "top", via: [[374, 142], [892, 142]], labelT: 0.65 },
+                { from: "rep1", to: "merkle", label: "Repair", style: "async", fromSide: "bottom", toSide: "top", alignX: true },
+                { from: "rep2", to: "merkle", label: "Hash tree", style: "async", fromSide: "bottom", toSide: "top", alignX: true },
+                { from: "rep3", to: "merkle", label: "Repair", style: "async", fromSide: "bottom", toSide: "top", alignX: true }
             ],
             walkthrough: [
                 { from: "client", to: "coord", title: "Step 1: Client Sends Request to Any Node", explain: "There is no single leader/master. Any node acts as Coordinator for the request." },
@@ -434,7 +434,7 @@
                 { id: "gop", x: 690, y: 34, w: 136, h: 60, kind: "worker", icon: "cog", title: "Chunk Splitter", sub: "2–4s Video Chunks", detail: "Splits video cleanly at keyframe (GOP) boundaries so each 4-second clip encodes independently." },
                 { id: "dag", x: 690, y: 112, w: 136, h: 60, kind: "worker", icon: "cog", title: "Parallel Encoders", sub: "360p..4K H264/AV1", detail: "Runs encoding tasks in parallel across spot VMs; if one VM dies, only that 4s chunk retries." },
                 { id: "packager", x: 874, y: 66, w: 134, h: 64, kind: "service", icon: "video", title: "Packager", sub: "HLS / DASH Index", detail: "Creates playlist manifests (.m3u8 / .mpd) listing all bitrate options for each 4s segment." },
-                { id: "origin", x: 742, y: 250, w: 188, h: 66, kind: "db", icon: "database", title: "Origin S3 + Shield", sub: "Coalesces Misses", detail: "Origin Shield collapses 10,000 simultaneous cache-miss requests for a viral video into just 1 S3 read." },
+                { id: "origin", x: 742, y: 249, w: 188, h: 66, kind: "db", icon: "database", title: "Origin S3 + Shield", sub: "Coalesces Misses", detail: "Origin Shield collapses 10,000 simultaneous cache-miss requests for a viral video into just 1 S3 read." },
                 { id: "cdn", x: 416, y: 250, w: 204, h: 64, kind: "edge", icon: "globe", title: "ISP Edge CDN Caches", sub: "95%+ Traffic Served Here", detail: "Servers placed inside local internet providers (like Netflix Open Connect) serve 95%+ of 2.5 Tbps close to viewers." },
                 { id: "viewer", x: 28, y: 250, w: 184, h: 64, kind: "client", icon: "video", title: "Viewer Player (ABR)", sub: "Auto-Switches Quality", detail: "Measures download speed & buffer every 2s: picks 4K on fast fiber or drops smoothly to 480p on 3G without stalling." }
             ],
@@ -443,8 +443,8 @@
                 { from: "creator", to: "raw_s3", label: "U2. 5MB parts", style: "hot", fromSide: "top", toSide: "top", via: [[100, 42], [544, 42]] },
                 { from: "raw_s3", to: "gop", label: "U3. Split", style: "async", fromSide: "right", toSide: "left", via: [[655, 97], [655, 64]], labelT: 0.45 },
                 { from: "gop", to: "dag", label: "4s", style: "async", fromSide: "bottom", toSide: "top" },
-                { from: "dag", to: "packager", label: "U4. Ready", style: "async", fromSide: "right", toSide: "bottom", via: [[941, 142]], labelT: 0.45 },
-                { from: "packager", to: "origin", label: "U5. Publish", style: "hot", fromSide: "bottom", toSide: "top", via: [[941, 214], [836, 214]], labelT: 0.5 },
+                { from: "dag", to: "packager", label: "U4. Ready", style: "async", fromSide: "right", toSide: "bottom", via: [[926, 142]], labelT: 0.45 },
+                { from: "packager", to: "origin", label: "U5. Publish", style: "hot", fromSide: "bottom", toSide: "top", via: [[956, 214], [836, 214]], labelT: 0.5 },
                 { from: "viewer", to: "cdn", label: "P1. Stream 4s", style: "hot" },
                 { from: "cdn", to: "origin", label: "P2. Cache miss", style: "warn" }
             ],
@@ -472,14 +472,14 @@
                 { id: "psp", x: 806, y: 66, w: 192, h: 64, kind: "external", icon: "cloud", title: "External Bank / PSP", sub: "Visa / Adyen (~800 ms)", detail: "External card processor. Slow and unreliable over the internet, so DB connections must never stay locked waiting for it." },
                 { id: "intent_db", x: 268, y: 230, w: 192, h: 68, kind: "db", icon: "database", title: "PaymentIntent + Outbox", sub: "ACID Serializable DB", detail: "Stores payment status + Outbox event in the same local ACID transaction so ledger updates never get lost." },
                 { id: "ledger", x: 544, y: 230, w: 194, h: 68, kind: "db", icon: "database", title: "Double-Entry Ledger", sub: "Append-Only Debit/Credit", detail: "Every dollar is recorded as balanced DEBIT + CREDIT rows. Corrections append a reversing row—never UPDATE or DELETE." },
-                { id: "recon", x: 814, y: 232, w: 184, h: 64, kind: "worker", icon: "cog", title: "Reconciliation Worker", sub: "Timeout Fix + Audit", detail: "If a crash leaves a payment stuck in AUTHORIZING, polls the bank for truth and matches daily settlement files." },
+                { id: "recon", x: 810, y: 232, w: 184, h: 64, kind: "worker", icon: "cog", title: "Reconciliation Worker", sub: "Timeout Fix + Audit", detail: "If a crash leaves a payment stuck in AUTHORIZING, polls the bank for truth and matches daily settlement files." },
                 { id: "salted", x: 544, y: 326, w: 454, h: 54, kind: "cache", icon: "bolt", title: "Split Hot Merchant Balances (Key Salting)", sub: "Splits huge merchants across N sub-accounts & sums on payout to stop row lock queues", detail: "Without splitting, 5,000 people buying from Amazon at once would queue on one single Amazon balance row!" }
             ],
             edges: [
                 { from: "merchant", to: "pay_api", label: "1. Charge", style: "hot" },
                 { from: "pay_api", to: "orch", label: "2. Unique", style: "hot" },
                 { from: "orch", to: "psp", label: "4. Call PSP", style: "sync" },
-                { from: "orch", to: "intent_db", label: "3. AUTHORIZING", style: "hot", fromSide: "bottom", toSide: "top", via: [[574, 156], [364, 156]], labelT: 0.5 },
+                { from: "orch", to: "intent_db", label: "3. AUTHORIZING", style: "hot", fromSide: "bottom", toSide: "top", via: [[618, 156], [364, 156]], labelT: 0.5 },
                 { from: "intent_db", to: "ledger", label: "5. Outbox", style: "async" },
                 { from: "psp", to: "recon", label: "Poll stuck", style: "warn", fromSide: "bottom", toSide: "top" },
                 { from: "recon", to: "ledger", label: "Verify", style: "async", fromSide: "left", toSide: "right" },
@@ -513,14 +513,14 @@
                 { id: "s3_pg", x: 274, y: 320, w: 462, h: 52, kind: "db", icon: "database", title: "S3 Document Snapshots + Postgres Permissions", sub: "If Room Server crashes, new server loads latest S3 snapshot + replays trailing op log", detail: "Fast cold-load: instead of replaying 1 million keystrokes from day 1, load latest snapshot + last ~500 ops." }
             ],
             edges: [
-                { from: "ed1", to: "router", label: "1. Edit", style: "hot", fromSide: "right", toSide: "left", via: [[224, 64], [224, 88]], labelT: 0.35 },
-                { from: "ed2", to: "router", label: "Reconnect", style: "async", fromSide: "right", toSide: "left", via: [[224, 138], [224, 112]], labelT: 0.35 },
+                { from: "ed1", to: "router", label: "1. Edit", style: "hot", fromSide: "right", toSide: "left", via: [[224, 64], [224, 86]], labelT: 0.35 },
+                { from: "ed2", to: "router", label: "Reconnect", style: "async", fromSide: "right", toSide: "left", via: [[224, 138], [224, 110]], labelT: 0.35 },
                 { from: "router", to: "room", label: "2. Pin doc", style: "hot" },
                 { from: "room", to: "peers", label: "3. <80ms", style: "hot" },
                 { from: "room", to: "oplog", label: "4. Log op", style: "async", fromSide: "bottom", toSide: "top" },
                 { from: "oplog", to: "snap_w", label: "5. Compact", style: "async", fromSide: "left", toSide: "right" },
                 { from: "snap_w", to: "s3_pg", label: "Save snap", style: "sync", fromSide: "bottom", toSide: "top" },
-                { from: "room", to: "s3_pg", label: "Crash reload", style: "warn", fromSide: "right", toSide: "right", via: [[796, 112], [796, 346]], labelT: 0.55 }
+                { from: "room", to: "s3_pg", label: "Crash reload", style: "warn", fromSide: "right", toSide: "right", via: [[796, 110], [796, 346]], labelT: 0.55 }
             ],
             walkthrough: [
                 { from: "ed1", to: "router", title: "Step 1: Editors Connect via Sticky Router", explain: "Consistent hashing on `docId` routes every WebSocket editing the same document to the same Room Server." },
@@ -554,9 +554,9 @@
                 { from: "hosts", to: "otel", label: "1. Emit", style: "hot", fromSide: "bottom", toSide: "top" },
                 { from: "otel", to: "ingest", label: "2. Batch", style: "hot" },
                 { from: "ingest", to: "kafka", label: "3. Buffer", style: "async", fromSide: "bottom", toSide: "top" },
-                { from: "kafka", to: "tsdb", label: "4a. Metrics", style: "hot", fromSide: "right", toSide: "left", via: [[506, 308], [506, 89]], labelT: 0.45 },
-                { from: "kafka", to: "logs_db", label: "4b. Logs", style: "async", fromSide: "right", toSide: "left", via: [[516, 326], [516, 209]], labelT: 0.6 },
-                { from: "kafka", to: "tail", label: "4c. Traces", style: "sync", fromSide: "right", toSide: "left" },
+                { from: "kafka", to: "tsdb", label: "4a. Metrics", style: "hot", fromSide: "right", toSide: "left", via: [[504, 313], [504, 89]], labelT: 0.45 },
+                { from: "kafka", to: "logs_db", label: "4b. Logs", style: "async", fromSide: "right", toSide: "left", via: [[520, 329], [520, 209]], labelT: 0.6 },
+                { from: "kafka", to: "tail", label: "4c. Traces", style: "sync", fromSide: "right", toSide: "left", via: [[534, 345], [534, 329]] },
                 { from: "tsdb", to: "alerts", label: "5. Alert", style: "hot" },
                 { from: "tail", to: "trace_db", label: "Keep err", style: "hot" }
             ],
@@ -583,11 +583,11 @@
                 { id: "displays", x: 806, y: 58, w: 192, h: 64, kind: "external", icon: "bell", title: "Floor Display Boards", sub: "Live Free Spot Counts", detail: "Digital signs on each floor updating live whenever spots change between FREE and OCCUPIED." },
                 { id: "strategies", x: 30, y: 234, w: 184, h: 66, kind: "worker", icon: "cog", title: "Pluggable Strategies", sub: "NearestGate + EV Pricing", detail: "Clean OOD interfaces: SpotAllocationStrategy picks nearest spot via min-heap; PricingStrategy adds EV kWh fee via Decorator pattern." },
                 { id: "ctrl", x: 294, y: 234, w: 190, h: 66, kind: "service", icon: "server", title: "Parking Controller", sub: "Core Business Logic", detail: "Orchestrates entry assignment, exit fee calculation, and sensor-drift reconciliation alerts." },
-                { id: "pg", x: 564, y: 232, w: 176, h: 68, kind: "db", icon: "database", title: "PostgreSQL", sub: "Atomic Row Claim", detail: "Uses Optimistic Locking (`version=version+1`) or `FOR UPDATE SKIP LOCKED` so two entry gates never grab the same spot." },
+                { id: "pg", x: 564, y: 233, w: 176, h: 68, kind: "db", icon: "database", title: "PostgreSQL", sub: "Atomic Row Claim", detail: "Uses Optimistic Locking (`version=version+1`) or `FOR UPDATE SKIP LOCKED` so two entry gates never grab the same spot." },
                 { id: "redis", x: 806, y: 234, w: 192, h: 64, kind: "cache", icon: "bolt", title: "Redis Pub/Sub", sub: "Broadcast Floor Counts", detail: "Pushes instant spot-count updates to all floor display boards without polling Postgres." }
             ],
             edges: [
-                { from: "entry", to: "ctrl", label: "1. Enter", style: "hot", fromSide: "bottom", toSide: "top", via: [[122, 152], [350, 152]], labelT: 0.45 },
+                { from: "entry", to: "ctrl", label: "1. Enter", style: "hot", fromSide: "bottom", toSide: "top", via: [[122, 152], [366, 152]], labelT: 0.45 },
                 { from: "exit", to: "ctrl", label: "4. Exit/Pay", style: "hot", fromSide: "bottom", toSide: "top" },
                 { from: "ctrl", to: "strategies", label: "2. Pick/Price", style: "sync", fromSide: "left", toSide: "right" },
                 { from: "ctrl", to: "pg", label: "3. Lock spot", style: "hot" },
@@ -629,7 +629,7 @@
                 { from: "kafka", to: "flink", label: "A2. Window", style: "async" },
                 { from: "flink", to: "feat_redis", label: "A3. Upsert", style: "hot", fromSide: "top", toSide: "bottom" },
                 { from: "flink", to: "lakehouse", label: "A4. Archive", style: "async" },
-                { from: "scorer", to: "rules_fb", label: "Timeout >15ms", style: "warn", fromSide: "bottom", toSide: "right", via: [[254, 150], [254, 348]], labelT: 0.25 }
+                { from: "scorer", to: "rules_fb", label: "Timeout >15ms", style: "warn", fromSide: "bottom", toSide: "right", via: [[370, 146], [256, 146], [256, 348]], labelT: 0.3 }
             ],
             walkthrough: [
                 { from: "pay_gw", to: "scorer", title: "Step 1: Checkout Requests Sub-20 ms Risk Score", explain: "Payment Gateway calls Risk Scorer synchronously inside a Bulkhead-isolated 15 ms timeout." },
@@ -654,7 +654,7 @@
                 { id: "disruptor", x: 514, y: 62, w: 202, h: 76, kind: "service", icon: "bolt", title: "Single-Writer Core", sub: "LMAX Disruptor Ring Buffer", detail: "Lock-free single thread matches bids in L1/L2 CPU cache (~10 µs) with zero mutex contention." },
                 { id: "event_log", x: 804, y: 66, w: 196, h: 68, kind: "queue", icon: "stream", title: "Event Store (Aeron/Kafka)", sub: "Immutable Audit + Standby", detail: "Appends `BidAccepted` / `Outbid` events for deterministic replay and <500 ms hot-standby failover." },
                 { id: "proj_w", x: 804, y: 246, w: 196, h: 64, kind: "worker", icon: "cog", title: "CQRS Read Projectors", sub: "Build Materialized Views", detail: "Consumes domain events asynchronously to update leaderboards and spectator state without touching the write core." },
-                { id: "read_db", x: 514, y: 246, w: 202, h: 66, kind: "db", icon: "database", title: "CQRS Read Store", sub: "Redis + Postgres Views", detail: "Serves fast auction history, user bid lists, and cold-load state." },
+                { id: "read_db", x: 514, y: 245, w: 202, h: 66, kind: "db", icon: "database", title: "CQRS Read Store", sub: "Redis + Postgres Views", detail: "Serves fast auction history, user bid lists, and cold-load state." },
                 { id: "ws_gw", x: 262, y: 246, w: 164, h: 64, kind: "edge", icon: "server", title: "Spectator WS Push", sub: "100 ms Coalesced Ticker", detail: "Batches rapid micro-updates into smooth 100 ms ticks across 20 edge push nodes." },
                 { id: "viewers", x: 30, y: 246, w: 146, h: 64, kind: "client", icon: "globe", title: "2M Spectators", sub: "Live Price Ticker", detail: "Watches real-time auction countdown and current high bid without slowing down bidders." }
             ],
@@ -698,8 +698,8 @@
                 { from: "users", to: "anycast", label: "1. Nearest PoP", style: "hot" },
                 { from: "anycast", to: "dir", label: "2. Lookup cell", style: "sync" },
                 { from: "chaos", to: "anycast", label: "Drain if down", style: "warn", fromSide: "top", toSide: "top", via: [[907, 30], [363, 30]], labelT: 0.5 },
-                { from: "dir", to: "cell_us", label: "3a. US home", style: "hot", fromSide: "bottom", toSide: "top", via: [[600, 146], [155, 146]], labelT: 0.55 },
-                { from: "dir", to: "cell_eu", label: "3b. EU home", style: "hot", fromSide: "bottom", toSide: "top", via: [[635, 160], [509, 160]], labelT: 0.55 },
+                { from: "dir", to: "cell_us", label: "3a. US home", style: "hot", fromSide: "bottom", toSide: "top", via: [[620, 146], [155, 146]], labelT: 0.55 },
+                { from: "dir", to: "cell_eu", label: "3b. EU home", style: "hot", fromSide: "bottom", toSide: "top", via: [[650, 160], [509, 160]], labelT: 0.55 },
                 { from: "cell_us", to: "cell_dr", label: "4. Async WAL (RPO<5s)", style: "async", fromSide: "bottom", toSide: "bottom", via: [[155, 294], [875, 294]], labelT: 0.72 },
                 { from: "cell_eu", to: "shuffle", label: "Fair queue", style: "sync", fromSide: "bottom", toSide: "top" }
             ],
@@ -939,11 +939,14 @@
         return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${color || "currentColor"}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
     }
 
-    function getAnchor(node, side) {
-        const cx = node.x + node.w / 2;
-        const cy = node.y + node.h / 2;
+    function getAnchor(node, side, offset) {
+        const off = offset || 0;
+        const isWideBanner = node.w >= 320 && node.h <= 62;
+        const topY = (node.kind === "db" && !isWideBanner) ? node.y + 3 : node.y;
+        const cx = node.x + node.w / 2 + off;
+        const cy = node.y + node.h / 2 + off;
         switch (side) {
-            case "top": return [cx, node.y];
+            case "top": return [cx, topY];
             case "bottom": return [cx, node.y + node.h];
             case "left": return [node.x, cy];
             case "right":
@@ -962,25 +965,186 @@
         return [edge.fromSide || (dy >= 0 ? "bottom" : "top"), edge.toSide || (dy >= 0 ? "top" : "bottom")];
     }
 
-    function expandPolyline(pts, fromSide, toSide) {
-        if (pts.length !== 2) return pts;
-        const [x1, y1] = pts[0];
-        const [x2, y2] = pts[1];
-        if (Math.abs(x1 - x2) < 2 || Math.abs(y1 - y2) < 2) return pts;
-        if ((fromSide === "left" || fromSide === "right") && (toSide === "left" || toSide === "right")) {
-            const mx = (x1 + x2) / 2;
-            return [[x1, y1], [mx, y1], [mx, y2], [x2, y2]];
-        }
-        const my = (y1 + y2) / 2;
-        return [[x1, y1], [x1, my], [x2, my], [x2, y2]];
+    function isHorizSide(side) {
+        return side === "left" || side === "right";
     }
 
-    function buildEdgePath(src, dst, edge) {
+    function sideDir(side) {
+        return (side === "left" || side === "top") ? -1 : 1;
+    }
+
+    function cleanOrthoPoints(raw) {
+        const dedup = [];
+        for (const p of raw) {
+            const last = dedup[dedup.length - 1];
+            if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) >= 0.5) {
+                dedup.push([Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]);
+            }
+        }
+        if (dedup.length <= 2) return dedup;
+        const out = [dedup[0]];
+        for (let i = 1; i < dedup.length - 1; i++) {
+            const a = out[out.length - 1];
+            const b = dedup[i];
+            const c = dedup[i + 1];
+            const sameX = Math.abs(a[0] - b[0]) < 0.5 && Math.abs(b[0] - c[0]) < 0.5;
+            const sameY = Math.abs(a[1] - b[1]) < 0.5 && Math.abs(b[1] - c[1]) < 0.5;
+            if (!sameX && !sameY) out.push(b);
+        }
+        out.push(dedup[dedup.length - 1]);
+        return out;
+    }
+
+    function bridgeOrtho(pts, preferHorizFirst) {
+        if (pts.length <= 1) return pts;
+        const out = [pts[0]];
+        let horiz = preferHorizFirst;
+        for (let i = 1; i < pts.length; i++) {
+            const a = out[out.length - 1];
+            const b = pts[i];
+            const dx = Math.abs(b[0] - a[0]);
+            const dy = Math.abs(b[1] - a[1]);
+            if (dx >= 0.5 && dy >= 0.5) {
+                if (horiz) {
+                    out.push([b[0], a[1]]);
+                } else {
+                    out.push([a[0], b[1]]);
+                }
+            }
+            out.push(b);
+            horiz = dx >= 0.5 && dy < 0.5 ? false : dy >= 0.5 && dx < 0.5 ? true : !horiz;
+        }
+        return cleanOrthoPoints(out);
+    }
+
+    function orthoRoute(p0, via, pEnd, fromSide, toSide) {
+        const fH = isHorizSide(fromSide);
+        const tH = isHorizSide(toSide);
+        const fDir = sideDir(fromSide);
+        const tDir = sideDir(toSide);
+
+        if (!via || via.length === 0) {
+            if (fH === tH) {
+                if (fromSide !== toSide) {
+                    const forward = fH
+                        ? (pEnd[0] - p0[0]) * fDir > 4
+                        : (pEnd[1] - p0[1]) * fDir > 4;
+                    if (forward) {
+                        if (fH) {
+                            if (Math.abs(p0[1] - pEnd[1]) < 0.5) return cleanOrthoPoints([p0, pEnd]);
+                            const mx = (p0[0] + pEnd[0]) / 2;
+                            return cleanOrthoPoints([p0, [mx, p0[1]], [mx, pEnd[1]], pEnd]);
+                        }
+                        if (Math.abs(p0[0] - pEnd[0]) < 0.5) return cleanOrthoPoints([p0, pEnd]);
+                        const my = (p0[1] + pEnd[1]) / 2;
+                        return cleanOrthoPoints([p0, [p0[0], my], [pEnd[0], my], pEnd]);
+                    }
+                    // U-turn / backward opposite sides
+                    const stub = 22;
+                    if (fH) {
+                        const s0 = [p0[0] + fDir * stub, p0[1]];
+                        const s1 = [pEnd[0] + tDir * stub, pEnd[1]];
+                        const my = (p0[1] + pEnd[1]) / 2;
+                        return cleanOrthoPoints([p0, s0, [s0[0], my], [s1[0], my], s1, pEnd]);
+                    }
+                    const s0 = [p0[0], p0[1] + fDir * stub];
+                    const s1 = [pEnd[0], pEnd[1] + tDir * stub];
+                    const mx = (p0[0] + pEnd[0]) / 2;
+                    return cleanOrthoPoints([p0, s0, [mx, s0[1]], [mx, s1[1]], s1, pEnd]);
+                }
+                // Same side loop (e.g. bottom -> bottom)
+                const pad = 24;
+                if (fH) {
+                    const bx = fDir > 0 ? Math.max(p0[0], pEnd[0]) + pad : Math.min(p0[0], pEnd[0]) - pad;
+                    return cleanOrthoPoints([p0, [bx, p0[1]], [bx, pEnd[1]], pEnd]);
+                }
+                const by = fDir > 0 ? Math.max(p0[1], pEnd[1]) + pad : Math.min(p0[1], pEnd[1]) - pad;
+                return cleanOrthoPoints([p0, [p0[0], by], [pEnd[0], by], pEnd]);
+            }
+            // Orthogonal sides (L-bend)
+            const corner = fH ? [pEnd[0], p0[1]] : [p0[0], pEnd[1]];
+            const okExit = fH ? (corner[0] - p0[0]) * fDir > 4 : (corner[1] - p0[1]) * fDir > 4;
+            const okEntry = tH ? (corner[0] - pEnd[0]) * tDir > 4 : (corner[1] - pEnd[1]) * tDir > 4;
+            if (okExit && okEntry) {
+                return cleanOrthoPoints([p0, corner, pEnd]);
+            }
+            const stub = 20;
+            const s0 = fH ? [p0[0] + fDir * stub, p0[1]] : [p0[0], p0[1] + fDir * stub];
+            const s1 = tH ? [pEnd[0] + tDir * stub, pEnd[1]] : [pEnd[0], pEnd[1] + tDir * stub];
+            return bridgeOrtho([p0, s0, s1, pEnd], fH);
+        }
+
+        // Route through explicit waypoints while enforcing perpendicular exit and entry
+        const pts = [p0];
+        const v0 = via[0];
+        const okFirst = fH ? (v0[0] - p0[0]) * fDir >= 4 : (v0[1] - p0[1]) * fDir >= 4;
+        if (!okFirst) {
+            pts.push(fH ? [p0[0] + fDir * 20, p0[1]] : [p0[0], p0[1] + fDir * 20]);
+        }
+        for (const wp of via) pts.push(wp);
+        const vLast = via[via.length - 1];
+        const okLast = tH ? (vLast[0] - pEnd[0]) * tDir >= 4 : (vLast[1] - pEnd[1]) * tDir >= 4;
+        if (!okLast) {
+            pts.push(tH ? [pEnd[0] + tDir * 20, pEnd[1]] : [pEnd[0], pEnd[1] + tDir * 20]);
+        } else {
+            pts.push(tH ? [vLast[0], pEnd[1]] : [pEnd[0], vLast[1]]);
+        }
+        pts.push(pEnd);
+        return bridgeOrtho(pts, fH);
+    }
+
+    function computeAnchorOffsets(spec, nodeMap) {
+        const buckets = new Map();
+        const edgeSides = (spec.edges || []).map((e, idx) => {
+            const src = nodeMap.get(e.from);
+            const dst = nodeMap.get(e.to);
+            if (!src || !dst) return null;
+            const [fromSide, toSide] = pickSides(src, dst, e);
+            return { e, idx, src, dst, fromSide, toSide };
+        }).filter(Boolean);
+
+        edgeSides.forEach((item) => {
+            const { e, idx, src, dst, fromSide, toSide } = item;
+            if (e.alignX) return;
+            const fk = `${e.from}:${fromSide}`;
+            const tk = `${e.to}:${toSide}`;
+            const refOut = (e.via && e.via.length)
+                ? e.via[0]
+                : [dst.x + dst.w / 2, dst.y + dst.h / 2];
+            const refIn = (e.via && e.via.length)
+                ? e.via[e.via.length - 1]
+                : [src.x + src.w / 2, src.y + src.h / 2];
+
+            if (!buckets.has(fk)) buckets.set(fk, []);
+            buckets.get(fk).push({ idx, kind: "from", side: fromSide, node: src, ref: refOut });
+
+            if (!buckets.has(tk)) buckets.set(tk, []);
+            buckets.get(tk).push({ idx, kind: "to", side: toSide, node: dst, ref: refIn });
+        });
+
+        const offsets = new Map();
+        for (const list of buckets.values()) {
+            if (list.length <= 1) continue;
+            const horiz = isHorizSide(list[0].side);
+            list.sort((a, b) => (horiz ? a.ref[1] - b.ref[1] : a.ref[0] - b.ref[0]) || a.idx - b.idx);
+            const sideLen = horiz ? list[0].node.h : list[0].node.w;
+            const step = Math.min(22, Math.max(12, Math.floor((sideLen - 24) / list.length)));
+            list.forEach((item, pos) => {
+                const off = (pos - (list.length - 1) / 2) * step;
+                offsets.set(`${item.idx}:${item.kind}`, off);
+            });
+        }
+        return offsets;
+    }
+
+    function buildEdgePath(src, dst, edge, fromOff, toOff) {
         const [fromSide, toSide] = pickSides(src, dst, edge);
-        const p0 = getAnchor(src, fromSide);
-        const pEnd = getAnchor(dst, toSide);
-        const pts = [p0, ...(edge.via || []), pEnd];
-        const expanded = expandPolyline(pts, fromSide, toSide);
+        const p0 = getAnchor(src, fromSide, fromOff || 0);
+        let pEnd = getAnchor(dst, toSide, toOff || 0);
+        if (edge.alignX && !isHorizSide(fromSide) && !isHorizSide(toSide)) {
+            pEnd = [p0[0], pEnd[1]];
+        }
+        const expanded = orthoRoute(p0, edge.via || [], pEnd, fromSide, toSide);
 
         let d = `M ${expanded[0][0]} ${expanded[0][1]}`;
         for (let i = 1; i < expanded.length; i++) {
@@ -1139,17 +1303,17 @@
             <pattern id="${uid}-grid" width="24" height="24" patternUnits="userSpaceOnUse">
               <circle cx="2" cy="2" r="1" fill="var(--diag-grid)"/>
             </pattern>
-            <marker id="${uid}-arr-sync" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--diag-edge)"/>
+            <marker id="${uid}-arr-sync" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="var(--diag-edge)"/>
             </marker>
-            <marker id="${uid}-arr-hot" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--diag-hot)"/>
+            <marker id="${uid}-arr-hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="var(--diag-hot)"/>
             </marker>
-            <marker id="${uid}-arr-async" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--diag-async)"/>
+            <marker id="${uid}-arr-async" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="var(--diag-async)"/>
             </marker>
-            <marker id="${uid}-arr-warn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--diag-warn)"/>
+            <marker id="${uid}-arr-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="var(--diag-warn)"/>
             </marker>
             ${iconSymbols}
           </defs>
@@ -1162,13 +1326,16 @@
           </g>
         `).join("");
 
+        const anchorOffsets = computeAnchorOffsets(spec, nodeMap);
         const edgesPaths = [];
         const edgesLabels = [];
-        (spec.edges || []).forEach((e) => {
+        (spec.edges || []).forEach((e, idx) => {
             const src = nodeMap.get(e.from);
             const dst = nodeMap.get(e.to);
             if (!src || !dst) return;
-            const { d, lx, ly } = buildEdgePath(src, dst, e);
+            const fromOff = anchorOffsets.get(`${idx}:from`) || 0;
+            const toOff = anchorOffsets.get(`${idx}:to`) || 0;
+            const { d, lx, ly } = buildEdgePath(src, dst, e, fromOff, toOff);
             const st = edgeStyleMeta(e.style, uid);
             edgesPaths.push(`
               <path class="arch-edge-path" data-from="${esc(e.from)}" data-to="${esc(e.to)}"
@@ -1245,67 +1412,152 @@
 
         const stateZoneY = 44 + maxEntityH + 26;
         const states = lldSpec ? lldSpec.states : ["INIT", "ACTIVE", "COMPLETED"];
+        const lldEdges = lldSpec ? lldSpec.edges : [];
         const nStates = states.length;
         const row1Count = nStates <= 5 ? nStates : Math.ceil(nStates / 2);
         const stateW = Math.min(156, Math.floor((W - 72 - (row1Count - 1) * 32) / row1Count));
         const stateH = 44;
         const row1X = Math.floor((W - (row1Count * stateW + (row1Count - 1) * 32)) / 2);
         const hasRow2 = nStates > 5;
+
+        // Classify LLD edges so same-row arcs & cross-row lanes never overlap or clip
+        const row1TopArcs = [];
+        const bottomArcs = [];
+        const crossEdges = [];
+        const edgePairs = new Set(lldEdges.map((e) => `${e.from}->${e.to}`));
+
+        lldEdges.forEach((e, idx) => {
+            const sRow = (!hasRow2 || e.from < row1Count) ? 1 : 2;
+            const dRow = (!hasRow2 || e.to < row1Count) ? 1 : 2;
+            if (sRow === dRow && Math.abs(e.to - e.from) !== 1) {
+                if (hasRow2 && sRow === 1) row1TopArcs.push({ e, idx });
+                else bottomArcs.push({ e, idx });
+            } else if (sRow !== dRow) {
+                crossEdges.push({ e, idx, sRow, dRow });
+            }
+        });
+
+        const row1TopPad = row1TopArcs.length ? 36 + row1TopArcs.length * 26 : 12;
+        const row1Y = stateZoneY + 38 + row1TopPad;
+        const rowGap = crossEdges.length <= 1 ? 58 : 58 + (crossEdges.length - 1) * 26;
+        const row2Y = row1Y + stateH + rowGap;
+        const bottomPad = bottomArcs.length ? 26 + bottomArcs.length * 28 : 26;
+
         const statePositions = states.map((label, idx) => {
             if (!hasRow2 || idx < row1Count) {
-                return { x: row1X + idx * (stateW + 32), y: stateZoneY + 34, w: stateW, h: stateH, label };
+                return { x: row1X + idx * (stateW + 32), y: row1Y, w: stateW, h: stateH, label };
             }
             const r2Idx = idx - row1Count;
             const r2Count = nStates - row1Count;
             const row2X = Math.floor((W - (r2Count * stateW + (r2Count - 1) * 32)) / 2);
-            return { x: row2X + r2Idx * (stateW + 32), y: stateZoneY + 118, w: stateW, h: stateH, label };
+            return { x: row2X + r2Idx * (stateW + 32), y: row2Y, w: stateW, h: stateH, label };
         });
 
-        const totalH = stateZoneY + (hasRow2 ? 192 : 114);
+        const totalH = (hasRow2 ? row2Y : row1Y) + stateH + bottomPad + 14;
 
-        const stateEdgesHtml = (lldSpec ? lldSpec.edges : []).map((e) => {
+        // Assign non-overlapping vertical/horizontal channels and distribute shared top/bottom anchors
+        const arcLaneMap = new Map();
+        row1TopArcs.sort((a, b) => Math.abs(a.e.to - a.e.from) - Math.abs(b.e.to - b.e.from) || a.idx - b.idx);
+        row1TopArcs.forEach((item, lane) => arcLaneMap.set(item.idx, row1Y - 36 - lane * 26));
+
+        bottomArcs.sort((a, b) => Math.abs(a.e.to - a.e.from) - Math.abs(b.e.to - b.e.from) || a.idx - b.idx);
+        const bottomBaseY = (hasRow2 ? row2Y : row1Y) + stateH;
+        bottomArcs.forEach((item, lane) => arcLaneMap.set(item.idx, bottomBaseY + 22 + lane * 28));
+
+        const crossLaneMap = new Map();
+        // Order right-to-left sources higher so outgoing vertical drops don't overlap incoming drops at the same column
+        crossEdges.sort((a, b) => (statePositions[b.e.from].x - statePositions[a.e.from].x) || (statePositions[a.e.to].x - statePositions[b.e.to].x));
+        const laneTop = row1Y + stateH + 18;
+        const laneBot = row2Y - 28;
+        crossEdges.forEach((item, k) => {
+            const my = crossEdges.length === 1
+                ? (laneTop + laneBot) / 2
+                : laneTop + (k / (crossEdges.length - 1)) * (laneBot - laneTop);
+            crossLaneMap.set(item.idx, my);
+        });
+
+        const lldPortBuckets = new Map();
+        lldEdges.forEach((e, idx) => {
             const s = statePositions[e.from];
             const d = statePositions[e.to];
-            if (!s || !d) return "";
+            if (!s || !d) return;
+            const sameRow = Math.abs(s.y - d.y) < 10;
+            if (sameRow && Math.abs(e.to - e.from) === 1) return;
+            const sSide = sameRow ? (hasRow2 && e.from < row1Count ? "top" : "bottom") : (s.y < d.y ? "bottom" : "top");
+            const dSide = sameRow ? sSide : (s.y < d.y ? "top" : "bottom");
+            const sk = `${e.from}:${sSide}`;
+            const dk = `${e.to}:${dSide}`;
+            if (!lldPortBuckets.has(sk)) lldPortBuckets.set(sk, []);
+            lldPortBuckets.get(sk).push({ idx, kind: "from", refX: d.x + d.w / 2 });
+            if (!lldPortBuckets.has(dk)) lldPortBuckets.set(dk, []);
+            lldPortBuckets.get(dk).push({ idx, kind: "to", refX: s.x + s.w / 2 });
+        });
+        const lldPortOff = new Map();
+        for (const list of lldPortBuckets.values()) {
+            if (list.length <= 1) continue;
+            list.sort((a, b) => a.refX - b.refX || a.idx - b.idx);
+            const step = Math.min(20, Math.max(12, Math.floor((stateW - 36) / list.length)));
+            list.forEach((item, pos) => {
+                lldPortOff.set(`${item.idx}:${item.kind}`, (pos - (list.length - 1) / 2) * step);
+            });
+        }
+
+        const stateEdgePaths = [];
+        const stateEdgeLabels = [];
+        lldEdges.forEach((e, idx) => {
+            const s = statePositions[e.from];
+            const d = statePositions[e.to];
+            if (!s || !d) return;
             const tone = e.tone === "warn" ? "warn" : e.tone === "async" ? "async" : e.tone === "hot" ? "hot" : "sync";
             const st = edgeStyleMeta(tone, uid);
             const sameRow = Math.abs(s.y - d.y) < 10;
+            const fOff = lldPortOff.get(`${idx}:from`) || 0;
+            const tOff = lldPortOff.get(`${idx}:to`) || 0;
             let pathD = "";
             let lx = 0;
             let ly = 0;
+
             if (sameRow && Math.abs(e.to - e.from) === 1) {
                 const forward = e.to > e.from;
+                const bidir = edgePairs.has(`${e.to}->${e.from}`);
+                const yShift = bidir ? (forward ? -8 : 8) : 0;
                 const x1 = forward ? s.x + s.w : s.x;
                 const x2 = forward ? d.x : d.x + d.w;
-                const yMid = s.y + s.h / 2;
+                const yMid = s.y + s.h / 2 + yShift;
                 pathD = `M ${x1} ${yMid} L ${x2} ${yMid}`;
                 lx = (x1 + x2) / 2;
-                ly = yMid - 14;
+                ly = (bidir && !forward) ? (s.y + s.h + 11) : (s.y - 11);
             } else if (sameRow) {
-                const x1 = s.x + s.w / 2;
-                const x2 = d.x + d.w / 2;
-                const y1 = s.y + s.h;
-                const arcY = s.y + s.h + 24;
-                pathD = `M ${x1} ${y1} L ${x1} ${arcY} L ${x2} ${arcY} L ${x2} ${y1}`;
+                const isTopArc = hasRow2 && e.from < row1Count;
+                const x1 = s.x + s.w / 2 + fOff;
+                const x2 = d.x + d.w / 2 + tOff;
+                const y1 = isTopArc ? s.y : s.y + s.h;
+                const y2 = isTopArc ? d.y : d.y + d.h;
+                const arcY = arcLaneMap.get(idx);
+                pathD = `M ${x1} ${y1} L ${x1} ${arcY} L ${x2} ${arcY} L ${x2} ${y2}`;
                 lx = (x1 + x2) / 2;
-                ly = arcY + 11;
+                ly = arcY;
             } else {
-                const x1 = s.x + s.w / 2;
-                const y1 = s.y + s.h;
-                const x2 = d.x + d.w / 2;
-                const y2 = d.y;
-                const my = (y1 + y2) / 2;
+                const down = s.y < d.y;
+                const x1 = s.x + s.w / 2 + fOff;
+                const y1 = down ? s.y + s.h : s.y;
+                const x2 = d.x + d.w / 2 + tOff;
+                const y2 = down ? d.y : d.y + d.h;
+                const my = crossLaneMap.get(idx);
                 pathD = `M ${x1} ${y1} L ${x1} ${my} L ${x2} ${my} L ${x2} ${y2}`;
                 lx = (x1 + x2) / 2;
                 ly = my;
             }
-            const pw = Math.max(38, e.label.length * 5.2 + 10);
-            return `
+            const pw = Math.max(38, e.label.length * 5.2 + 12);
+            stateEdgePaths.push(`
               <path d="${pathD}" fill="none" stroke="${st.stroke}" stroke-width="${st.width}" ${st.dash ? `stroke-dasharray="${st.dash}"` : ""} marker-end="${st.marker}" stroke-linejoin="round"/>
-              <rect x="${lx - pw / 2}" y="${ly - 8}" width="${pw}" height="15" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="0.7"/>
+            `);
+            stateEdgeLabels.push(`
+              <rect x="${lx - pw / 2}" y="${ly - 7.5}" width="${pw}" height="15" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="0.7"/>
               <text x="${lx}" y="${ly + 3}" text-anchor="middle" font-size="8.8" font-weight="600" fill="var(--text)">${esc(e.label)}</text>
-            `;
-        }).join("");
+            `);
+        });
+        const stateEdgesHtml = stateEdgePaths.join("") + stateEdgeLabels.join("");
 
         const stateBoxesHtml = statePositions.map((st, idx) => {
             const isWarn = /FAIL|CANCEL|BLOCK|DEAD|DLQ|THROTTL|EXPIRE|DISABL|FILTER|TOMBSTONE|RELEAS/i.test(st.label);
@@ -1335,10 +1587,10 @@
               <symbol id="${uid}-lld-ico-table" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 ${ICON_PATHS.table}
               </symbol>
-              <marker id="${uid}-arr-sync" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--diag-edge)"/></marker>
-              <marker id="${uid}-arr-hot" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--diag-hot)"/></marker>
-              <marker id="${uid}-arr-async" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--diag-async)"/></marker>
-              <marker id="${uid}-arr-warn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--diag-warn)"/></marker>
+              <marker id="${uid}-arr-sync" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="var(--diag-edge)"/></marker>
+              <marker id="${uid}-arr-hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="var(--diag-hot)"/></marker>
+              <marker id="${uid}-arr-async" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="var(--diag-async)"/></marker>
+              <marker id="${uid}-arr-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="var(--diag-warn)"/></marker>
             </defs>
             <rect width="${W}" height="${totalH}" fill="url(#${uid}-lld-grid)"/>
             <rect x="16" y="14" width="${W - 32}" height="${maxEntityH + 42}" rx="10" fill="var(--diag-zone-bg)" stroke="var(--diag-zone-border)" stroke-width="1" stroke-dasharray="5,4"/>
