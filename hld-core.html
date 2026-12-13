@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HLD Part 1: Core Scale, Storage & Edge | System Design Field Guide</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="data-foundations.js" defer></script>
+    <script src="data-cases.js" defer></script>
+    
+    <script src="glossary.js" defer></script>
+    <script src="app.js" defer></script>
+</head>
+
+<body>
+    <div id="nav-backdrop" class="nav-backdrop hidden"></div>
+
+    <div class="app-shell">
+        <aside id="side-nav" class="side-nav" aria-label="Guide navigation">
+            <div class="side-nav-brand-bar">
+                <div class="side-nav-brand-info">
+                    <span class="brand-badge-sq" aria-hidden="true">SD</span>
+                    <div>
+                        <div class="side-nav-title">System Design</div>
+                        <p class="side-nav-subtitle">End-to-End Field Guide</p>
+                    </div>
+                </div>
+                <button type="button" class="side-nav-close-btn" id="side-nav-close-btn" aria-label="Close navigation menu">✕</button>
+            </div>
+
+            <div class="side-nav-utility">
+                <div class="side-nav-search-box">
+                    <span class="search-icon" aria-hidden="true">🔍</span>
+                    <input type="search" id="global-search" placeholder="Search all pages (CAP, Saga, ...)" aria-label="Search field guide" />
+                </div>
+
+
+                <div class="side-nav-progress-card" title="Tracks completed HLD modules, LLD modules, and Case Studies in localStorage">
+                    <div class="side-nav-progress-meta">
+                        <strong id="progress-text">0 / 40 Done (0%)</strong>
+                    </div>
+                    <div class="progress-bar-wrap">
+                        <div class="progress-bar-fill" id="progress-fill"></div>
+                    </div>
+                </div>
+
+                <div id="cross-search-summary" class="cross-search-bar hidden"></div>
+            </div>
+
+            <nav aria-label="Guide chapters" class="side-nav-tree" id="side-nav-tree"></nav>
+        </aside>
+
+        <div class="page-column">
+        <header class="site-header" id="top">
+                <div class="topbar-inner">
+                    <div class="topbar-left">
+                        <button type="button" class="btn topbar-menu-btn" id="mobile-nav-btn" aria-expanded="true" aria-controls="side-nav" aria-label="Toggle navigation menu">☰ Menu</button>
+                        <nav class="topbar-breadcrumb" id="page-breadcrumb" aria-label="Breadcrumb"></nav>
+                    </div>
+                    <div class="header-controls">
+                        <button type="button" class="btn topbar-ctrl-btn" id="motion-toggle" aria-pressed="false" title="Toggle reduced motion">
+                            ✦ Motion: <span id="motion-label">Auto</span>
+                        </button>
+                        <button type="button" class="btn topbar-ctrl-btn" id="theme-toggle" aria-label="Toggle dark mode">
+                            <span id="theme-icon">☾</span> <span id="theme-label">Dark</span>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+    <main class="main-content">
+                <div class="container">
+
+            <section id="section-hld" class="guide-section">
+                <div class="section-head">
+                    <div>
+                        <span class="eyebrow">Part I (1 of 3) — Foundations &amp; Core Scaling</span>
+                        <h2>HLD 1: Core Scale, Storage &amp; Edge Routing</h2>
+                        <p class="section-desc">Tail latency, Little&apos;s Law, CAP/PACELC, sharding, caching defenses, edge load balancing, and database selection.</p>
+                    </div>
+                    <span class="count-badge" id="hld-count">0 modules</span>
+                </div>
+                <div id="hld-mount" class="cards-stack" data-hld-ids="hld-latency-littles-law,hld-cap-pacelc-consistency,hld-sharding-replication,hld-caching-defenses,hld-edge-lb-consistent-hashing,hld-database-selection"></div>
+            </section>
+                    <div class="page-pager" aria-label="Page navigation">
+                        <a href="index.html" class="btn btn-ghost">← Back: Start Here</a>
+                        <a href="hld-messaging.html" class="btn btn-primary">Next: HLD 2 · Messaging & Auth →</a>
+                    </div>
+                </div>
+            </main>
+
+        <footer class="site-footer">
+                <div class="container footer-inner">
+                    <p>System Design &amp; Architecture Field Guide — Self-contained local reference. Progress &amp; notes saved in browser <code>localStorage</code>.</p>
+                    <a href="#top" class="nav-link">↑ Back to top</a>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <dialog id="term-modal" class="term-dialog" aria-labelledby="term-modal-title">
+        <div class="modal-header">
+            <div>
+                <span class="eyebrow" id="term-modal-category">Glossary Term</span>
+                <h2 id="term-modal-title">Term</h2>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-primary btn-sm" id="term-modal-close-btn" aria-label="Close term details">✕ Close</button>
+            </div>
+        </div>
+        <div class="modal-body" id="term-modal-body"></div>
+    </dialog>
+</body>
+
+</html>

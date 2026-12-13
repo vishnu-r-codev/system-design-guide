@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lab 1: Capacity & Latency Estimator | System Design Field Guide</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="data-foundations.js" defer></script>
+    <script src="data-cases.js" defer></script>
+    
+    <script src="glossary.js" defer></script>
+    <script src="app.js" defer></script>
+</head>
+
+<body>
+    <div id="nav-backdrop" class="nav-backdrop hidden"></div>
+
+    <div class="app-shell">
+        <aside id="side-nav" class="side-nav" aria-label="Guide navigation">
+            <div class="side-nav-brand-bar">
+                <div class="side-nav-brand-info">
+                    <span class="brand-badge-sq" aria-hidden="true">SD</span>
+                    <div>
+                        <div class="side-nav-title">System Design</div>
+                        <p class="side-nav-subtitle">End-to-End Field Guide</p>
+                    </div>
+                </div>
+                <button type="button" class="side-nav-close-btn" id="side-nav-close-btn" aria-label="Close navigation menu">✕</button>
+            </div>
+
+            <div class="side-nav-utility">
+                <div class="side-nav-search-box">
+                    <span class="search-icon" aria-hidden="true">🔍</span>
+                    <input type="search" id="global-search" placeholder="Search all pages (CAP, Saga, ...)" aria-label="Search field guide" />
+                </div>
+
+
+                <div class="side-nav-progress-card" title="Tracks completed HLD modules, LLD modules, and Case Studies in localStorage">
+                    <div class="side-nav-progress-meta">
+                        <strong id="progress-text">0 / 40 Done (0%)</strong>
+                    </div>
+                    <div class="progress-bar-wrap">
+                        <div class="progress-bar-fill" id="progress-fill"></div>
+                    </div>
+                </div>
+
+                <div id="cross-search-summary" class="cross-search-bar hidden"></div>
+            </div>
+
+            <nav aria-label="Guide chapters" class="side-nav-tree" id="side-nav-tree"></nav>
+        </aside>
+
+        <div class="page-column">
+        <header class="site-header" id="top">
+                <div class="topbar-inner">
+                    <div class="topbar-left">
+                        <button type="button" class="btn topbar-menu-btn" id="mobile-nav-btn" aria-expanded="true" aria-controls="side-nav" aria-label="Toggle navigation menu">☰ Menu</button>
+                        <nav class="topbar-breadcrumb" id="page-breadcrumb" aria-label="Breadcrumb"></nav>
+                    </div>
+                    <div class="header-controls">
+                        <button type="button" class="btn topbar-ctrl-btn" id="motion-toggle" aria-pressed="false" title="Toggle reduced motion">
+                            ✦ Motion: <span id="motion-label">Auto</span>
+                        </button>
+                        <button type="button" class="btn topbar-ctrl-btn" id="theme-toggle" aria-label="Toggle dark mode">
+                            <span id="theme-icon">☾</span> <span id="theme-label">Dark</span>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+    <main class="main-content">
+                <div class="container">
+
+            <section id="section-estimator" class="guide-section">
+                <div class="section-head">
+                    <div>
+                        <span class="eyebrow">Lab 1 — Back-of-the-Envelope Engineering</span>
+                        <h2>Interactive Capacity, Throughput &amp; Tail-Latency Estimator</h2>
+                        <p class="section-desc">Model QPS, peak burst traffic, Little&apos;s Law concurrency, cache RAM sizing, network bandwidth, and 5-year storage.</p>
+                    </div>
+                    <div class="preset-group">
+                        <button type="button" class="btn btn-ghost btn-sm preset-btn" data-preset="shortener">URL Shortener</button>
+                        <button type="button" class="btn btn-ghost btn-sm preset-btn" data-preset="feed">Social Feed</button>
+                        <button type="button" class="btn btn-ghost btn-sm preset-btn" data-preset="chat">Real-Time Chat</button>
+                        <button type="button" class="btn btn-ghost btn-sm preset-btn" data-preset="metrics">Telemetry Pipeline</button>
+                    </div>
+                </div>
+                <div class="estimator-grid">
+                    <form id="estimator-form" class="card estimator-inputs">
+                        <h3>Workload Parameters</h3>
+                        <div class="input-grid">
+                            <label><span>Daily Active Users (DAU)</span><input type="number" id="est-dau" value="10000000" min="100" step="1000" /><small>Active unique users per 24h</small></label>
+                            <label><span>Writes per User / Day</span><input type="number" id="est-writes" value="2" min="0" step="0.5" /><small>Posts, messages, or mutations</small></label>
+                            <label><span>Read-to-Write Ratio (N : 1)</span><input type="number" id="est-rw" value="50" min="1" step="1" /><small>50 = 50 reads per 1 write</small></label>
+                            <label><span>Peak-to-Average Multiplier</span><input type="number" id="est-peak" value="3" min="1" max="50" step="0.5" /><small>Diurnal spikes (typically 2.5x–5x)</small></label>
+                            <label><span>Avg Write Payload (Bytes)</span><input type="number" id="est-write-bytes" value="1024" min="16" step="64" /><small>Serialized JSON/Protobuf + metadata</small></label>
+                            <label><span>Avg Read Payload (Bytes)</span><input type="number" id="est-read-bytes" value="4096" min="16" step="128" /><small>Response size returned to client</small></label>
+                            <label><span>Cache Hit Ratio (%)</span><input type="number" id="est-hit" value="85" min="0" max="99.9" step="1" /><small>Reads served from Redis/Memcached</small></label>
+                            <label><span>Target p99 Latency (ms)</span><input type="number" id="est-p99" value="40" min="1" step="5" /><small>Used in Little&apos;s Law (L = λ × W)</small></label>
+                            <label><span>Replication Factor</span><input type="number" id="est-rf" value="3" min="1" max="7" step="1" /><small>Copies across Availability Zones</small></label>
+                            <label><span>Retention Period (Years)</span><input type="number" id="est-years" value="5" min="0.5" max="20" step="0.5" /><small>Total durable storage horizon</small></label>
+                        </div>
+                    </form>
+                    <div class="card estimator-outputs">
+                        <h3>Derived System Sizing &amp; Bottleneck Analysis</h3>
+                        <div id="estimator-results" class="metrics-grid"></div>
+                        <div id="estimator-notes" class="formula-notes"></div>
+                    </div>
+                </div>
+            </section>
+                    <div class="page-pager" aria-label="Page navigation">
+                        <a href="lld.html" class="btn btn-ghost">← Back: LLD & Internals</a>
+                        <a href="sandbox.html" class="btn btn-primary">Next: Lab 2 · Failure Sandbox →</a>
+                    </div>
+                </div>
+            </main>
+
+        <footer class="site-footer">
+                <div class="container footer-inner">
+                    <p>System Design &amp; Architecture Field Guide — Self-contained local reference. Progress &amp; notes saved in browser <code>localStorage</code>.</p>
+                    <a href="#top" class="nav-link">↑ Back to top</a>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <dialog id="term-modal" class="term-dialog" aria-labelledby="term-modal-title">
+        <div class="modal-header">
+            <div>
+                <span class="eyebrow" id="term-modal-category">Glossary Term</span>
+                <h2 id="term-modal-title">Term</h2>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-primary btn-sm" id="term-modal-close-btn" aria-label="Close term details">✕ Close</button>
+            </div>
+        </div>
+        <div class="modal-body" id="term-modal-body"></div>
+    </dialog>
+</body>
+
+</html>
